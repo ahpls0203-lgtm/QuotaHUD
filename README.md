@@ -1,5 +1,11 @@
 # QuotaHUD 3.1.1
 
+[下载 Apple 芯片版 DMG](https://github.com/ahpls0203-lgtm/QuotaHUD/releases/download/v3.1.1/QuotaHUD-3.1.1-macOS-arm64.dmg) · [图文安装与使用教程](docs/Install.zh-CN.md) · [更新说明](https://github.com/ahpls0203-lgtm/QuotaHUD/releases/tag/v3.1.1) · [SHA-256](https://github.com/ahpls0203-lgtm/QuotaHUD/releases/download/v3.1.1/SHA256SUMS.txt)
+
+macOS 12+，已内置 Python。请另外登录所需平台的官方 CLI。 本机签名，未经 Apple 公证。
+
+DMG 使用的构建源码见 [Packaging-Source.zip](https://github.com/ahpls0203-lgtm/QuotaHUD/releases/download/v3.1.1/Packaging-Source.zip)。下文的源码构建步骤针对原版本。
+
 macOS 原生菜单栏展示反重力 Gemini 与 Codex。单击展开可用平台的卡片，悬停额度行看重置时刻，悬停统计数字看精确数。右键或键盘操作支持刷新（⌘R）、固定为可拖动的悬浮窗（⌘P）和退出（⌘Q）。Esc 收起未固定弹窗，⌘W 可收起固定弹窗。
 
 只有一个平台返回有效额度时，菜单栏和展开面板自动收起另一栏。以下为模拟数据生成的原生面板。
