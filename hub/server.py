@@ -16,7 +16,7 @@ from activity import Activity
 
 PORT = int(os.environ.get("QUOTA_HUD_PORT", "8148"))
 ROOT = Path(__file__).resolve().parent.parent
-SERVICE_VERSION = "3.1.0"
+SERVICE_VERSION = "3.1.1"
 LOCK = threading.Lock()
 POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix="QuotaHUD")
 HOME = p.USER_HOME

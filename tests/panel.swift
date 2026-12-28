@@ -31,6 +31,26 @@ Task { @MainActor in
     hud.buildStatusItem()
     let item=hud.statusItem.button!
     let fixed=item.image!.size
+    let probe=QuotaPanelView(owner:hud)
+    let blank:[String:Any]=["id":"codex","status":"error","stale":true,"windows":[]]
+    let agy:[String:Any]=["id":"antigravity_gemini","status":"ok","windows":[window("week",37)]]
+    let codex:[String:Any]=["id":"codex","status":"critical","windows":[window("week",0)]]
+    let absent:[String:Any]=["id":"antigravity_gemini","status":"error","stale":true,"windows":[]]
+    for (name, providers) in [("Codex",[codex,absent]),("Antigravity",[agy,blank]),("Codex",[codex])] {
+        hud.latest=nil
+        check(hud.accept(["providers":providers]),"接受单平台 " + name)
+        let model=HUDSnapshot(hud.latest!)
+        probe.show(model)
+        let shown=probe.subviews.filter { !$0.isHidden && String(describing:type(of:$0))=="PlatformCard" }
+        check(model.visibleCards.map{$0.name} == [name] && shown.count==1 && shown[0].frame.minY==10 && probe.panelHeight==shown[0].frame.height+52,"仅一张卡片，自动收高 " + name)
+        let expected = name=="Codex" ? "Codex（告急） 周 0%" : "Antigravity 周 37%"
+        check(item.image!.size.width==51 && item.toolTip==expected,"菜单栏仅一列 " + name)
+    }
+    check(hud.accept(["providers":[blank,absent]]) && hud.cWeek==0 && hud.staleSources.contains("codex"),"断网不隐藏已有零额度")
+    hud.latest=nil
+    check(hud.accept(["providers":[blank,absent]]) && item.image!.size==fixed && HUDSnapshot(hud.latest!).visibleCards.count==2,"两端均不可用时显示诊断")
+    probe.show(HUDSnapshot(hud.latest!))
+    check(probe.subviews.filter { !$0.isHidden && String(describing:type(of:$0))=="PlatformCard" }.count==2,"双卡恢复显示")
     let single=sample([window("week",63)])
     let dual=sample([window("h5",0),window("week",77)])
     check(hud.accept(single) && hud.cWeek == 63 && hud.cH5 == nil && hud.gWeek == 51 && hud.gH5 == 88,"两卡数据不串池")

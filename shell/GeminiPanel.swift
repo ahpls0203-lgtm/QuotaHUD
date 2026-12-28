@@ -60,6 +60,11 @@ struct HUDSnapshot {
   }
 
   let cards: [Card]
+  // 无可用窗口时保留两边的诊断信息。零额度也是有效窗口。
+  var visibleCards: [Card] {
+    let available = cards.filter { !$0.windows.isEmpty }
+    return available.isEmpty ? cards : available
+  }
   let generated: Date?
   var windows: [Window] { cards.flatMap { $0.windows } }
   private static let iso = ISO8601DateFormatter()
@@ -479,7 +484,11 @@ final class QuotaPanelView: NSView {
     snapshot = value
     let model = value ?? HUDSnapshot([:])
     var y: CGFloat = 10
-    for (view, card) in zip(cards, model.cards) {
+    let visible = model.visibleCards
+    for (index, view) in cards.enumerated() {
+      view.isHidden = index >= visible.count
+      if view.isHidden { continue }
+      let card = visible[index]
       view.update(card)
       view.setFrameOrigin(NSPoint(x: 10, y: y))
       y += view.frame.height + 8
@@ -511,15 +520,15 @@ final class QuotaPanelView: NSView {
     }
   }
   private func updateTime() {
-    cards.forEach { $0.tick() }
+    cards.filter { !$0.isHidden }.forEach { $0.tick() }
     let text: String
     if refreshing {
       text = "正在更新…"
     } else if offline {
       text = "采集服务离线"
-    } else if snapshot?.cards.contains(where: { $0.stale }) == true {
-      text = snapshot?.cards.allSatisfy { $0.stale } == true ? "额度更新失败" : "部分额度更新失败"
-    } else if let date = snapshot?.cards.compactMap({ $0.updated }).min() {
+    } else if snapshot?.visibleCards.contains(where: { $0.stale }) == true {
+      text = snapshot?.visibleCards.allSatisfy { $0.stale } == true ? "额度更新失败" : "部分额度更新失败"
+    } else if let date = snapshot?.visibleCards.compactMap({ $0.updated }).min() {
       let seconds = max(0, Int(Date().timeIntervalSince(date)))
       if seconds < 5 {
         text = "刚刚更新"
@@ -546,7 +555,7 @@ final class QuotaPanelView: NSView {
     let bg = ink(0xFAFBFE, 0x0E1016)
     bg.withAlphaComponent(opaque ? 1 : 0.22).setFill()
     NSBezierPath(roundedRect: bounds, xRadius: 16, yRadius: 16).fill()
-    let stale = snapshot?.cards.contains { $0.stale } == true
+    let stale = snapshot?.visibleCards.contains { $0.stale } == true
     (refreshing
       ? NSColor.controlAccentColor : offline || stale ? .systemRed : ink(0x12965B, 0x32D68B))
       .setFill()

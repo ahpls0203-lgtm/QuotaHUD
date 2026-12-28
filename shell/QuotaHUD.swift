@@ -550,14 +550,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func renderMenuBarImage() {
         guard let b = statusItem.button else { return }
-        let columns = [
+        let sources = [
             ("Antigravity", "antigravity_gemini", gWeek, gH5),
             ("Codex", "codex", cWeek, cH5),
         ]
+        let available = sources.filter { $0.2 != nil || $0.3 != nil }
+        let columns = available.isEmpty ? sources : available
         let labels = textAttributes(10, .medium, 0.76)
         let numbers = textAttributes(10, .semibold, 1)
         let w: CGFloat = 51
-        let size = NSSize(width: w * 2 + 7, height: 24)
+        let size = NSSize(width: columns.count == 1 ? w : w * 2 + 7, height: 24)
         var summaries: [String] = []
         var lines: [[(String, String)]] = []
         for (name, id, week, h5) in columns {
@@ -573,7 +575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let img = NSImage(size: size, flipped: false) { [lines] _ in
             NSColor.black.withAlphaComponent(0.28).setFill()
-            NSRect(x: w + 3, y: 4, width: 1, height: 16).fill()
+            if columns.count > 1 { NSRect(x: w + 3, y: 4, width: 1, height: 16).fill() }
             for (i, column) in columns.enumerated() {
                 let left = CGFloat(i) * (w + 7)
                 if [column.2, column.3].contains(where: { ($0 ?? 100) <= 15 }) {
@@ -690,10 +692,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // 缓存按软件分开。网络错误或服务重启时保留上次布局，成功的单窗响应可以撤销双窗。
     func accept(_ obj: [String: Any]) -> Bool {
         guard let providers = obj["providers"] as? [[String: Any]] else { return false }
+        guard providers.contains(where: { ["codex", "antigravity_gemini"].contains($0["id"] as? String ?? "") }) else { return false }
         var cards: [[String: Any]] = []
         var stale = Set<String>()
         for id in ["antigravity_gemini", "codex"] {
-            guard var next = providers.first(where: { $0["id"] as? String == id }) else { return false }
+            var next = providers.first(where: { $0["id"] as? String == id })
+                ?? ["id": id, "status": "error", "stale": true]
             if next["stale"] as? Bool == true || ["loading", "error"].contains(next["status"] as? String ?? "") {
                 if let prev = (latest?["providers"] as? [[String: Any]])?.first(where: { $0["id"] as? String == id }),
                    let windows = prev["windows"] as? [[String: Any]], !windows.isEmpty {
